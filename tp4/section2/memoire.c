@@ -10,60 +10,67 @@
 
 /* ---------------- Fonctions à compléter ---------------- */
 
-/* TODO  */
 int calculer_numero_page(uint16_t adr_virt)
 {
-    (void)adr_virt;
-    return 0;
+    return adr_virt / TAILLE_PAGE;
 }
 
-/* TODO*/
 int calculer_offset(uint16_t adr_virt)
 {
-    (void)adr_virt;
-    return 0;
+    return adr_virt % TAILLE_PAGE;
 }
 
-/* TODO  */
 uint16_t construire_adresse_physique(int cadre, int offset)
 {
-    (void)cadre;
-    (void)offset;
-    return 0;
+    return (uint16_t)(cadre * TAILLE_PAGE + offset);
 }
 
-/* TODO  */
 int rechercher_tlb(SystemeMemoire *sys, int page, int *cadre_out)
 {
-    (void)sys;
-    (void)page;
-    (void)cadre_out;
+    for (int i = 0; i < TAILLE_TLB; ++i)
+    {
+        if (sys->tlb[i].valide && sys->tlb[i].page == page)
+        {
+            sys->tlb[i].last_use = sys->temps;
+            *cadre_out = sys->tlb[i].cadre;
+            return 1;
+        }
+    }
     return 0;
 }
 
-/* TODO */
 int rechercher_table_pages(SystemeMemoire *sys, int page, int *cadre_out)
 {
-    (void)sys;
-    (void)page;
-    (void)cadre_out;
+    if (sys->tp[page].valide)
+    {
+        sys->tp[page].last_use = sys->temps;
+        *cadre_out = sys->tp[page].cadre;
+        return 1;
+    }
     return 0;
 }
 
-/* TODO */
 int ajouter_page_en_memoire(SystemeMemoire *sys, int page)
 {
-    (void)sys;
-    (void)page;
-    return 0;
+    if (sys->nb_cadres_utilises >= NB_CADRES)
+        return -1;
+
+    int cadre = sys->nb_cadres_utilises++;
+    sys->tp[page].cadre = cadre;
+    sys->tp[page].valide = 1;
+    sys->tp[page].last_use = sys->temps;
+    return cadre;
 }
 
-/* TODO  */
 void maj_tlb_fifo(SystemeMemoire *sys, int page, int cadre)
 {
-    (void)sys;
-    (void)page;
-    (void)cadre;
+    static int prochain = 0;
+
+    sys->tlb[prochain].page = page;
+    sys->tlb[prochain].cadre = cadre;
+    sys->tlb[prochain].valide = 1;
+    sys->tlb[prochain].last_use = sys->temps;
+    prochain = (prochain + 1) % TAILLE_TLB;
 }
 
 /* ---------------- Fonctions utilitaires (fournies, NE PAS MODIFIER) ---------------- */
